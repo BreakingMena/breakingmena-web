@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BreakingMena NEWS | بوابة الشرق الأوسط وشمال أفريقيا</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['"Cairo"', '"IBM Plex Sans Arabic"', 'sans-serif'],
+                        sans: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+                        mono: ['"IBM Plex Mono"', 'monospace'],
+                    },
+                    colors: {
+                        mena: {
+                            bg: '#F8FAFC',
+                            card: '#FFFFFF',
+                            line: '#E2E8F0',
+                            ink: '#0F172A',
+                            muted: '#475569',
+                            navy: '#0E3A5D',
+                            navyLight: '#134168',
+                            navyDark: '#09243B',
+                            red: '#B5262B',
+                            redBright: '#D32F35',
+                            gold: '#B45309',
+                            night: '#070D16',
+                            nightCard: '#101A2B',
+                            nightLine: '#1E2F47',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F8FAFC;
+            color: #0F172A;
+            font-family: 'IBM Plex Sans Arabic', sans-serif;
+            overflow-x: hidden;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+        html.dark body {
+            background-color: #070D16;
+            color: #F1F5F9;
+        }
+        @keyframes tickerScroll {
+            0% { transform: translateX(0%); }
+            100% { transform: translateX(50%); }
+        }
+        .ticker-track {
+            display: flex;
+            width: max-content;
+            animation: tickerScroll 38s linear infinite;
+        }
+        .ticker-track.paused,
+        .ticker-wrap:hover .ticker-track {
+            animation-play-state: paused;
+        }
+        .news-img {
+            transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .group:hover .news-img {
+            transform: scale(1.04);
+        }
+        @keyframes livePulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(1.3); }
+        }
+        .live-dot {
+            animation: livePulse 1.5s infinite ease-in-out;
+        }
+        .overlay-fade {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease;
+        }
+        .overlay-fade.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .drawer-panel {
+            transform: translateX(-100%);
+            transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .overlay-fade.open .drawer-panel {
+            transform: translateX(0);
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 1. BREAKING NEWS TICKER -->
+    <div class="sticky top-0 z-50 w-full bg-mena-navyDark text-white border-b border-white/10 shadow-sm">
+        <div class="max-w-[1440px] mx-auto flex items-center h-10 px-3 sm:px-6 gap-2 sm:gap-3">
+            <div class="flex items-center gap-1.5 bg-mena-red px-2.5 py-1 rounded text-[11px] font-bold tracking-wide shrink-0">
+                <span class="w-2 h-2 rounded-full bg-white live-dot"></span>
+                <span>عاجل</span>
+            </div>
+            <div class="ticker-wrap flex-1 overflow-hidden relative" dir="ltr">
+                <div id="tickerTrack" class="ticker-track items-center gap-8 text-xs sm:text-[13px] whitespace-nowrap" dir="rtl"></div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0 border-r border-white/15 pr-2.5">
+                <button id="tickerToggleBtn" type="button" aria-label="إيقاف أو تشغيل الشريط العاجل"
+                    class="px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-[11px] font-semibold transition-colors">
+                    إيقاف
+                </button>
+                <button id="tickerNextBtn" type="button" aria-label="الخبر العاجل التالي"
+                    class="px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-[11px] font-semibold transition-colors">
+                    التالي
+                </button>
+                <span id="menaClock" class="hidden xl:inline-block font-mono text-[11px] text-amber-300 mr-2"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. HEADER & CRISP BRAND LOGO -->
+    <header class="sticky top-10 z-40 w-full bg-white/95 dark:bg-mena-nightCard/95 backdrop-blur-md border-b border-mena-line dark:border-mena-nightLine">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-16 sm:h-[72px] flex items-center justify-between gap-4">
+            <!-- Crisp HTML/CSS + SVG Badge Logo (No blur, no low-res image) -->
+            <a href="#top-stories" dir="ltr" aria-label="BreakingMena NEWS"
+                class="inline-flex items-stretch rounded-md overflow-hidden border border-white/15 shadow-sm shrink-0 group focus:outline-none">
+                <span class="flex items-center gap-2 bg-gradient-to-b from-mena-navyLight to-mena-navy px-3 sm:px-3.5 py-1.5 sm:py-2 text-white">
+                    <svg class="w-4 h-4 sm:w-5 sm:h-5 text-amber-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke-linejoin="round" stroke-linecap="round"/>
+                    </svg>
+                    <span class="font-display font-black text-base sm:text-xl tracking-tight leading-none">
+                        Breaking<span class="font-extrabold text-slate-100">Mena</span>
+                    </span>
+                </span>
+                <span class="flex items-center bg-mena-red px-2.5 sm:px-3 py-1.5 sm:py-2 text-white font-display font-black text-xs sm:text-base tracking-widest leading-none">
+                    NEWS
+                </span>
+            </a>
+
+            <!-- Navigation -->
+            <nav class="hidden lg:flex items-center gap-1.5 text-sm font-bold text-mena-muted dark:text-slate-300">
+                <a href="#top-stories" class="px-3.5 py-2 rounded-lg text-mena-navy dark:text-white bg-slate-100 dark:bg-slate-800 hover:text-mena-red transition-colors">أبرز الأخبار</a>
+                <a href="#infographics" class="px-3.5 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-mena-navy dark:hover:text-white transition-colors">إنفوغراف</a>
+                <a href="#mena-issues" class="px-3.5 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-mena-navy dark:hover:text-white transition-colors">قضايا Mena</a>
+                <a href="#mena-people" class="px-3.5 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-mena-navy dark:hover:text-white transition-colors">ناس Mena</a>
+                <a href="#mena-economy" class="px-3.5 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-mena-gold transition-colors">اقتصاد Mena</a>
+            </nav>
+
+            <!-- Utilities -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="openSearchBtn" type="button" aria-label="بحث في الأخبار"
+                    class="p-2.5 rounded-xl border border-mena-line dark:border-mena-nightLine bg-mena-bg dark:bg-mena-night hover:border-mena-navy transition-colors">
+                    <svg class="w-4 h-4 text-mena-ink dark:text-slate-200" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <circle cx="11" cy="11" r="7"/>
+                        <path d="M20 20l-3.5-3.5" stroke-linecap="round"/>
+                    </svg>
+                </button>
+                <a href="https://www.facebook.com/share/1ABTLJna1r/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer"
+                    class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-mena-navy hover:bg-mena-navyDark text-white text-xs font-bold transition-colors">
+                    <span>فيسبوك</span>
+                </a>
+                <button id="themeBtn" type="button" aria-label="تبديل المظهر"
+                    class="px-3 py-2 rounded-xl border border-mena-line dark:border-mena-nightLine bg-mena-bg dark:bg-mena-night text-xs font-bold flex items-center gap-1.5 hover:border-mena-navy transition-colors">
+                    <span id="themeIcon">🌙</span>
+                    <span id="themeText" class="hidden md:inline">ليلي</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Quick Nav -->
+        <div class="flex lg:hidden items-center gap-2 px-4 py-2 border-t border-mena-line dark:border-mena-nightLine overflow-x-auto no-scrollbar text-xs font-bold">
+            <a href="#top-stories" class="px-3 py-1 rounded-full bg-mena-navy text-white shrink-0">أبرز الأخبار</a>
+            <a href="#infographics" class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 shrink-0">إنفوغراف</a>
+            <a href="#mena-issues" class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 shrink-0">قضايا Mena</a>
+            <a href="#mena-people" class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 shrink-0">ناس Mena</a>
+            <a href="#mena-economy" class="px-3 py-1 rounded-full bg-amber-100 text-mena-gold shrink-0">اقتصاد Mena</a>
+        </div>
+    </header>
+
+    <main class="flex-1">
+        <!-- 3. أبرز الأخبار -->
+        <section id="top-stories" class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-8 pb-12">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 mb-6 border-b-2 border-mena-navy dark:border-slate-700">
+                <div class="flex items-center gap-3">
+                    <span class="w-1.5 h-8 bg-mena-red rounded-full"></span>
+                    <div>
+                        <span class="text-[11px] font-bold text-mena-red uppercase tracking-wider">غرفة الأخبار الإقليمية</span>
+                        <h1 class="font-display text-2xl sm:text-3xl font-black text-mena-navy dark:text-white leading-none">أبرز الأخبار</h1>
+                    </div>
+                </div>
+                <div id="topFilterPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                    <button type="button" data-cat="all" class="top-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-mena-navy text-white">الكل</button>
+                    <button type="button" data-cat="إقليمي" class="top-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-white dark:bg-mena-nightCard border border-mena-line dark:border-mena-nightLine">إقليمي</button>
+                    <button type="button" data-cat="دبلوماسية" class="top-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-white dark:bg-mena-nightCard border border-mena-line dark:border-mena-nightLine">دبلوماسية</button>
+                    <button type="button" data-cat="اقتصاد" class="top-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-white dark:bg-mena-nightCard border border-mena-line dark:border-mena-nightLine">اقتصاد</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <article onclick="openItem('lead-1')" class="lg:col-span-7 group cursor-pointer rounded-2xl overflow-hidden bg-white dark:bg-mena-nightCard border border-mena-line dark:border-mena-nightLine shadow-sm">
+                    <div class="relative h-72 sm:h-96 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?auto=format&fit=crop&w=1400&q=85"
+                             alt="تحركات إقليمية وممرات التجارة"
+                             onerror="this.src='https://placehold.co/1200x700/0E3A5D/FFFFFF?text=BreakingMena+NEWS'"
+                             class="news-img w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-gradient-to-t from-mena-navyDark/95 via-mena-navyDark/40 to-transparent"></div>
+                        <div class="absolute bottom-0 inset-x-0 p-6 sm:p-8 text-white">
+                            <div class="flex items-center gap-2 mb-3">
+                                <span class="px-2.5 py-0.5 rounded bg-mena-red text-[11px] font-bold">تغطية رئيسية</span>
+                                <span class="text-xs font-mono text-slate-200">منذ 14 دقيقة</span>
+                            </div>
+                            <h2 class="font-display text-2xl sm:text-3xl font-extrabold leading-snug mb-2 group-hover:text-amber-300 transition-colors">
+                                إعادة تموضع سلاسل الإمداد والموانئ في الشرق الأوسط وشمال أفريقيا أمام متغيرات 2027
+                            </h2>
+                            <p class="text-xs sm:text-sm text-slate-200/90 leading-relaxed line-clamp-2">
+                                قراءة ميدانية في مشاريع الربط اللوجستي البحري والبري وتأثيرها على كلفة الشحن وحركة التجارة البينية العربية.
+                            </p>
+                        </div>
+                    </div>
+                </article>
+
+                <div class="lg:col-span-5 rounded-2xl bg-white dark:bg-mena-nightCard border border-mena-line dark:border-mena-nightLine p-5 flex flex-col justify-between shadow-sm">
+                    <div class="flex items-center justify-between pb-3 mb-2 border-b border-mena-line dark:border-mena-nightLine">
+                        <h3 class="font-display text-base font-extrabold text-mena-navy dark:text-white">إحاطة سريعة</h3>
+                        <span class="text-[11px] font-mono text-mena-red font-bold">محدّث لحظياً</span>
+                    </div>
+                    <div id="briefingList" class="divide-y divide-mena-line dark:divide-mena-nightLine"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. إنفوغراف -->
+        <section id="infographics" class="w-full bg-slate-100/80 dark:bg-mena-nightCard/50 border-y border-mena-line dark:border-mena-nightLine py-12 md:py-14">
+            <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8">
+                    <div>
+                        <span class="text-[11px] font-bold text-mena-navy dark:text-amber-300 uppercase">بيانات مبسطة</span>
+                        <h2 class="font-display text-2xl sm:text-3xl font-black text-mena-navy dark:text-white">إنفوغراف</h2>
+                    </div>
+                    <p class="text-xs sm:text-sm text-mena-muted dark:text-slate-400">قراءة بصرية للأرقام والمؤشرات — انقر على أي بطاقة لاستعراض التفاصيل الكاملة.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <article onclick="openItem('info-1')" class="group cursor-pointer rounded-2xl bg-white dark:bg-mena-nightCard border border-mena-line dark:border-mena-nightLine p-6 hover:border-mena-navy transition-all shadow-sm">
+                        <div class="flex items-center justify-between text-xs mb-3">
+                            <span class="px-2.5 py-0.5 rounded bg-mena-navy text-white font-bold">طاقة ومناخ</span>
+                            <span class="font-mono text-slate-400">2026–2027</span>
+                        </div>
+                        <h3 class="font-display text-lg font-extrabold text-mena-ink dark:text-white group-hover:text-mena-red transition-colors mb-4">
+                            حصة الطاقة الشمسية والرياح في توليد الكهرباء إقليمياً
+                        </h3>
+                        <svg viewBox="0 0 300 120" class="w-full h-32" aria-label="رسم بياني للطاقة المتجددة">
+                            <line x1="20" y1="102" x2="285" y2="102" stroke="#CBD5E1" stroke-width="1.5"/>
+                            <rect x="42" y="42" width="42" height="60" rx="4" fill="#0E3A5D"/>
+                            <text x="63" y="35" text-anchor="middle" font-size="11" font-weight="700" fill="#0E3A5D">38%</text>
+                            <text x="63" y="116" text-anchor="middle" font-size="10" fill="#64748B">الخليج</text>
+                            <rect x="129" y="56" width="42" height="46" rx="4" fill="#B5262B"/>
+                            <text x="150" y="49" text-anchor="middle" font-size="11" font-weight="700" fill="#B5262B">29%</text>
+                            <text x="150" y="116" text-anchor="middle" font-size="10" fill="#64748B">المغرب العربي</text>
+                            <rect x="216" y="72" width="42" height="30" rx="4" fill="#B45309"/>
+                            <text x="237" y="65" text-anchor="middle" font-size="11" font-weight="700" fill="#B45309">19%</text>
+                            <text x="237" y="116" text-anchor="middle" font-size="10" fill="#64748B">المشرق</text>
+                        </svg>
+                    </article>
+
+                    <article onclick="openItem('info-2')" class="group cursor-pointer rounded-2xl bg-white dark:bg-mena-nightCard border border-mena-line dark:border-mena-nightLine p-6 hover:border-mena-navy transition-all shadow-sm">
+                        <div class="flex items-center justify-between text-xs mb-3">
+                            <span class="px-2.5 py-0.5 rounded bg-mena-red text-white font-bold">رقمنة</span>
+                            <span class="font-mono text-slate-400">مؤشر الخدمات</span>
+                        </div>
+                        <h3 class="font-display text-lg font-extrabold text-mena-ink dark:text-white group-hover:text-mena-red transition-colors mb-4">
+                            نسبة المدفوعات الرقمية في التجارة الحضرية
+                        </h3>
+                        <div class="flex items-center gap-5">
+                            <svg viewBox="0 0 110 110" class="w-28 h-28 shrink-0" aria-label="نسبة المدفوعات الرقمية">
+                                <circle cx="55" cy="55" r="42" fill="none" stroke="#E2E8F0" stroke-width="12"/>
+                                <circle cx="55" cy="55" r="42" fill="none" stroke="#B5262B" stroke-width="12" stroke-dasharray="198 264" stroke-linecap="round" transform="rotate(-90 55 55)"/>
+                                <text x="55" y="61" text-anchor="middle" font-size="20" font-weight="800" fill="#0E3A5D">75%</text>
+                            </svg>
+                            <div class="space-y-2 text-xs text-mena-muted dark:text-slate-300">
+                                <div class="font-bold text-mena-navy dark:text-white">نمو سنوي +11 نقطة</div>
+                                <p class="leading-relaxed">تسارع الاعتماد على المحافظ الفورية في المدن الكبرى بالمنطقة.</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article onclick="openItem('info-3')" class="group cursor-pointer rounded-2xl bg-white dark:bg-mena-nightCard border border-mena-line dark:border-mena-nightLine p-6 hover:border-mena-navy transition-all shadow-sm">
+                        <div class="flex items-center justify-between text-xs mb-3">
+                            <span class="px-2.5 py-0.5 rounded bg-amber-600 text-white font-bold">ديموغرافيا</span>
+                            <span class="font-mono text-slate-400">تقديرات</span>
+                        </div>
+                        <h3 class="font-display text-lg font-extrabold text-mena-ink dark:text-white group-hover:text-mena-red transition-colors mb-4">
+                            توزيع الاستثمارات في البنية التحتية والمدن الذكية
+                        </h3>
+                        <div class="space-y-3.5 text-xs">
+                            <div>
+                                <div class="flex justify-between mb-1 font-bold"><span>النقل والسكك</span><span class="font-mono">46%</span></div>
+                                <div class="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full w-[46%] bg-mena-navy rounded-full"></div></div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between mb-1 font-bold"><span>المياه والطاقة</span><span class="font-mono">32%</span></div>
+                                <div class="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full w-[32%] bg-mena-red rounded-full"></div></div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between mb-1 font-bold"><span>المدن والاتصالات</span><span class="font-mono">22%</span></div>
+                                <div class="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full w-[22%] bg-amber-600 rounded-full"></div></div>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. قضايا Mena -->
+        <section id="mena-issues" class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-12 md:py-14">
+            <div class="flex items-end justify-between pb-4 mb-7 border-b border-mena-line dark:border-mena-nightLine">
+                <div>
+                    <span class="text-[11px] font-bold text-mena-red uppercase">ملفات وتحليلات</span>
+                    <h2 class="font-display text-2xl sm:text-3xl font-black text-mena-navy dark:text-white">قضايا Mena</h2>
+                </div>
+                <div class="hidden sm:flex items-center gap-2 text-xs font-semibold">
+                    <span class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800">المياه والمناخ</span>
+                    <span class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800">الدبلوماسية</span>
+                    <span class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800">الحدود والتنقل</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <article onclick="openItem('issue-1')" class="group cursor-pointer rounded-2xl bg-white dark:bg-mena-nightCard border border-mena-line dark:border-mena-nightLine overflow-hidden shadow-sm">
+                    <div class="h-48 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1541872703-74c5e44368f9?auto=format&fit=crop&w=800&q=80" alt="ملف الدبلوماسية الإقليمية"
+                             onerror="this.src='https://placehold.co/600x400/0E3A5D/FFFFFF?text=Mena+Issues'"
+                             class="news-img w-full h-full object-cover">
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-center gap-2 text-[11px] font-bold text-mena-navy dark:text-sky-300 mb-2">
+                            <span>دبلوماسية</span><span>•</span><span>إقليمي</span>
+                        </div>
+                        <h3 class="font-display text-lg font-extrabold group-hover:text-mena-red transition-colors mb-2 leading-snug">
+                            مسارات الوساطة الإقليمية الجديدة: فرص التهدئة وتحديات التنفيذ الميداني
+                        </h3>
+                        <p class="text-xs text-mena-muted dark:text-slate-400 leading-relaxed">
+                            مراجعة لأبرز المبادرات الدبلوماسية التي تحاول فتح قنوات اتصال مستدامة بين عواصم المنطقة.
+                        </p>
+                    </div>
+                </article>
+
+                <article onclick="openItem('issue-2')" class="group cursor-pointer rounded-2xl bg-white dark:bg-mena-nightCard border border-mena-line dark:border-mena-nightLine overflow-hidden shadow-sm">
+                    <div class="h-48 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=800&q=80" alt="الأمن المائي والمناخي"
+                             onerror="this.src='https://placehold.co/600x400/0E3A5D/FFFFFF?text=Water+Security'"
+                             class="news-img w-full h-full object-cover">
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-center gap-2 text-[11px] font-bold text-mena-red mb-2">
+                            <span>المياه والمناخ</span><span>•</span><span>تحقيق</span>
+                        </div>
+                        <h3 class="font-display text-lg font-extrabold group-hover:text-mena-red transition-colors mb-2 leading-snug">
+                            تحلية المياه والزراعة الذكية: سباق التكيف مع شح الموارد في حوض المتوسط والخليج
+                        </h3>
+                        <p class="text-xs text-mena-muted dark:text-slate-400 leading-relaxed">
+                            كيف تستثمر الحكومات في محطات التحلية منخفضة الكلفة لحماية المدن الساحلية والمحاصيل.
+                        </p>
+                    </div>
+                </article>
+
+                <article onclick="openItem('issue-3')" class="group cursor-pointer rounded-2xl bg-white dark:bg-mena-nightCard border border-mena-line dark:border-mena-nightLine overflow-hidden shadow-sm">
+                    <div class="h-48 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1494522855154-9297ac14b55f?auto=format&fit=crop&w=800&q=80" alt="التنقل والخدمات"
+                             onerror="this.src='https://placehold.co/600x400/0E3A5D/FFFFFF?text=Mobility'"
+                             class="news-img w-full h-full object-cover">
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-center gap-2 text-[11px] font-bold text-amber-700 dark:text-amber-400 mb-2">
+                            <span>مجتمع وسياسات</span><span>•</span><span>تقرير</span>
+                        </div>
+                        <h3 class="font-display text-lg font-extrabold group-hover:text-mena-red transition-colors mb-2 leading-snug">
+                            تحديثات التأشيرات والربط الجوي بين العواصم العربية وتأثيرها على السياحة والعمل
+                        </h3>
+                        <p class="text-xs text-mena-muted dark:text-slate-400 leading-relaxed">
+                            نظرة على الخطوات التنظيمية الهادفة لتسهيل حركة المسافرين ورواد الأعمال.
+                        </p>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- 6. ناس Mena -->
+        <section id="mena-people" class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-10 md:py-12">
+            <div class="flex items-end justify-between pb-4 mb-7 border-b border-mena-line dark:border-mena-nightLine">
+                <div>
+                    <span class="text-[11px] font-bold text-mena-navy dark:text-sky-300 uppercase">قصص وحكايات</span>
+                    <h2 class="font-display text-2xl sm:text-3xl font-black text-mena-navy dark:text-white">ناس Mena</h2>
+                </div>
+                <span class="text-xs text-mena-muted dark:text-slate-400">وجوه مبادرة، ثقافة، وحياة يومية</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <article onclick="openItem('people-1')" class="group cursor-pointer rounded-2xl bg-white dark:bg-mena-nightCard border border-mena-line dark:border-mena-nightLine p-5 flex items-start gap-4 hover:border-mena-navy transition-colors shadow-sm">
+                    <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80" alt="بورتريه مبادر تقني"
+                         onerror="this.src='https://placehold.co/150x150/0E3A5D/FFFFFF?text=Mena'"
+                         class="w-16 h-16 rounded-2xl object-cover shrink-0">
+                    <div>
+                        <span class="text-[10px] font-bold text-mena-red">ريادة</span>
+                        <h3 class="font-display text-base font-extrabold group-hover:text-mena-navy dark:group-hover:text-amber-300 transition-colors leading-snug mb-1">
+                            مهندسون عرب يطوّرون أنظمة ري ذكية للمزارع الصغيرة بتكلفة منخفضة
+                        </h3>
+                        <p class="text-xs text-mena-muted dark:text-slate-400 line-clamp-2">تجربة ميدانية بدأت من ورشة محلية لتصل إلى مئات المزارع.</p>
+                    </div>
+                </article>
+
+                <article onclick="openItem('people-2')" class="group cursor-pointer rounded-2xl bg-white dark:bg-mena-nightCard border border-mena-line dark:border-mena-nightLine p-5 flex items-start gap-4 hover:border-mena-navy transition-colors shadow-sm">
+                    <img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=300&q=80" alt="بورتريه باحثة"
+                         onerror="this.src='https://placehold.co/150x150/0E3A5D/FFFFFF?text=Mena'"
+                         class="w-16 h-16 rounded-2xl object-cover shrink-0">
+                    <div>
+                        <span class="text-[10px] font-bold text-mena-navy dark:text-sky-300">ثقافة وأرشيف</span>
+                        <h3 class="font-display text-base font-extrabold group-hover:text-mena-navy dark:group-hover:text-amber-300 transition-colors leading-snug mb-1">
+                            مشروع رقمي لحفظ الصحافة والصور التاريخية في مدن المشرق والمغرب
+                        </h3>
+                        <p class="text-xs text-mena-muted dark:text-slate-400 line-clamp-2">مبادرة مجتمعية تتيح للباحثين والجمهور تصفح وثائق نادرة.</p>
+                    </div>
+                </article>
+
+                <article onclick="openItem('people-3')" class="group cursor-pointer rounded-2xl bg-white dark:bg-mena-nightCard border border-mena-line dark:border-mena-nightLine p-5 flex items-start gap-4 hover:border-mena-navy transition-colors shadow-sm">
+                    <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=300&q=80" alt="بورتريه رياضي"
+                         onerror="this.src='https://placehold.co/150x150/0E3A5D/FFFFFF?text=Mena'"
+                         class="w-16 h-16 rounded-2xl object-cover shrink-0">
+                    <div>
+                        <span class="text-[10px] font-bold text-amber-700 dark:text-amber-400">حياة يومية</span>
+                        <h3 class="font-display text-base font-extrabold group-hover:text-mena-navy dark:group-hover:text-amber-300 transition-colors leading-snug mb-1">
+                            أندية الجري الصباحية في العواصم العربية: مساحة جديدة للصحة والتواصل
+                        </h3>
+                        <p class="text-xs text-mena-muted dark:text-slate-400 line-clamp-2">كيف تحوّلت الكورنيشات والحدائق إلى منصات لقاء أسبوعية.</p>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- 7. اقتصاد Mena -->
+        <section id="mena-economy" class="w-full bg-mena-navy text-white py-12 md:py-14 mt-4">
+            <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 mb-7 border-b border-white/15">
+                    <div>
+                        <span class="text-[11px] font-bold text-amber-400 uppercase">أسواق وطاقة</span>
+                        <h2 class="font-display text-2xl sm:text-3xl font-black text-white">اقتصاد Mena</h2>
+                    </div>
+                    <div class="flex items-center gap-3 overflow-x-auto no-scrollbar text-xs font-mono">
+                        <div class="px-3.5 py-2 rounded-xl bg-white/10 flex items-center gap-2 shrink-0">
+                            <span class="text-slate-300">برنت</span>
+                            <strong class="text-amber-300">$76.40</strong>
+                            <span class="text-emerald-400">+1.2%</span>
+                        </div>
+                        <div class="px-3.5 py-2 rounded-xl bg-white/10 flex items-center gap-2 shrink-0">
+                            <span class="text-slate-300">تداول</span>
+                            <strong class="text-white">مؤشر الخليج</strong>
+                            <span class="text-emerald-400">+0.8%</span>
+                        </div>
+                        <div class="px-3.5 py-2 rounded-xl bg-white/10 flex items-center gap-2 shrink-0">
+                            <span class="text-slate-300">الذهب</span>
+                            <strong class="text-amber-300">$2,685</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <article onclick="openItem('econ-1')" class="group cursor-pointer rounded-2xl bg-white/5 border border-white/10 p-5 hover:border-amber-400/70 transition-colors">
+                        <span class="text-[11px] font-bold text-amber-400">أسواق المال</span>
+                        <h3 class="font-display text-lg font-extrabold text-white group-hover:text-amber-300 transition-colors mt-1.5 mb-2 leading-snug">
+                            تدفقات الاستثمار المؤسسي تدعم قطاعات اللوجستيات والتقنية المالية في المنطقة
+                        </h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">توقعات باستقرار نسبي في الطروحات الإقليمية مع تركيز المستثمرين على التدفقات النقدية.</p>
+                    </article>
+
+                    <article onclick="openItem('econ-2')" class="group cursor-pointer rounded-2xl bg-white/5 border border-white/10 p-5 hover:border-amber-400/70 transition-colors">
+                        <span class="text-[11px] font-bold text-amber-400">الطاقة والصناعة</span>
+                        <h3 class="font-display text-lg font-extrabold text-white group-hover:text-amber-300 transition-colors mt-1.5 mb-2 leading-snug">
+                            مشاريع البتروكيماويات والهيدروجين تبحث عن شراكات تصدير جديدة نحو آسيا وأوروبا
+                        </h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">تحولات في عقود التوريد طويلة الأجل لتعزيز القيمة المضافة المحلية.</p>
+                    </article>
+
+                    <article onclick="openItem('econ-3')" class="group cursor-pointer rounded-2xl bg-white/5 border border-white/10 p-5 hover:border-amber-400/70 transition-colors">
+                        <span class="text-[11px] font-bold text-amber-400">الاقتصاد الكلي</span>
+                        <h3 class="font-display text-lg font-extrabold text-white group-hover:text-amber-300 transition-colors mt-1.5 mb-2 leading-snug">
+                            تباطؤ التضخم الغذائي في عدد من الأسواق العربية يفتح المجال لتحسين القدرة الشرائية
+                        </h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">بيانات رسمية تشير إلى تحسن سلاسل التوريد الموسمية مقارنة بالعام الماضي.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-mena-navyDark text-slate-300 border-t border-white/10 py-10">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div class="space-y-2.5 max-w-md">
+                <div dir="ltr" class="inline-flex items-stretch rounded-md overflow-hidden border border-white/15">
+                    <span class="flex items-center gap-2 bg-mena-navy px-3 py-1.5 text-white font-display font-black text-base tracking-tight leading-none">
+                        Breaking<span class="font-extrabold text-slate-100">Mena</span>
+                    </span>
+                    <span class="flex items-center bg-mena-red px-2.5 py-1.5 text-white font-display font-black text-xs tracking-widest leading-none">
+                        NEWS
+                    </span>
+                </div>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    منصة إخبارية تلتزم بالدقة والتحقق السريع وتقديم السياق للملفات العاجلة والإنفوغراف وقضايا واقتصاد وناس الشرق الأوسط وشمال أفريقيا.
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-4 text-xs font-semibold">
+                <a href="#top-stories" class="hover:text-white">أبرز الأخبار</a>
+                <a href="#infographics" class="hover:text-white">إنفوغراف</a>
+                <a href="#mena-issues" class="hover:text-white">قضايا Mena</a>
+                <a href="#mena-people" class="hover:text-white">ناس Mena</a>
+                <a href="#mena-economy" class="hover:text-amber-300">اقتصاد Mena</a>
+                <a href="https://www.facebook.com/share/1ABTLJna1r/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer"
+                   class="px-3.5 py-2 rounded-lg bg-mena-red text-white hover:bg-mena-redBright transition-colors">
+                    صفحة فيسبوك الرسمية
+                </a>
+            </div>
+        </div>
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 mt-6 pt-5 border-t border-white/10 flex flex-col sm:flex-row justify-between gap-2 text-[11px] text-slate-500">
+            <span>© 2026 BreakingMena NEWS — جميع الحقوق محفوظة.</span>
+            <span class="font-mono">MENA Editorial Desk</span>
+        </div>
+    </footer>
+
+    <!-- 8. INTERACTIVE READING DRAWER -->
+    <div id="readerOverlay" class="overlay-fade fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex justify-end">
+        <div class="drawer-panel relative w-full max-w-xl h-full bg-white dark:bg-mena-night flex flex-col shadow-2xl">
+            <div class="h-1.5 w-full bg-slate-200 dark:bg-slate-800">
+                <div id="readerProgress" class="h-full bg-mena-red w-0 transition-all duration-100"></div>
+            </div>
+            <div class="px-5 py-4 border-b border-mena-line dark:border-mena-nightLine flex items-center justify-between gap-2">
+                <span id="readerTag" class="px-3 py-1 rounded bg-mena-navy text-white text-xs font-bold">تقرير</span>
+                <div class="flex items-center gap-2">
+                    <button id="fontSizeBtn" type="button" class="px-2.5 py-1.5 rounded-lg border border-mena-line dark:border-mena-nightLine text-xs font-bold">A+</button>
+                    <button id="copyLinkBtn" type="button" class="px-2.5 py-1.5 rounded-lg border border-mena-line dark:border-mena-nightLine text-xs font-bold">نسخ الرابط</button>
+                    <button id="closeReaderBtn" type="button" class="px-3 py-1.5 rounded-lg bg-mena-red text-white text-xs font-bold">إغلاق</button>
+                </div>
+            </div>
+            <div id="readerBody" class="flex-1 overflow-y-auto px-6 sm:px-8 py-6">
+                <h2 id="readerTitle" class="font-display text-2xl font-black leading-snug text-mena-navy dark:text-white mb-2"></h2>
+                <div id="readerMeta" class="text-xs text-slate-500 mb-5 pb-3 border-b border-mena-line dark:border-mena-nightLine"></div>
+                <div class="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 mb-5">
+                    <div class="text-xs font-bold text-mena-gold dark:text-amber-300 mb-2">ملخص سريع / أبرز النقاط</div>
+                    <ul id="readerPoints" class="list-disc list-inside space-y-1 text-xs sm:text-sm text-mena-ink dark:text-slate-200"></ul>
+                </div>
+                <div id="readerText" class="space-y-4 text-base leading-[1.9] text-mena-ink dark:text-slate-200"></div>
+                <div id="readerFeedback" class="mt-4 text-xs font-bold text-emerald-600 dark:text-emerald-400 h-5"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SEARCH MODAL -->
+    <div id="searchOverlay" class="overlay-fade fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-start justify-center pt-20 px-4">
+        <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-mena-nightCard border border-mena-line dark:border-mena-nightLine p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-display text-lg font-extrabold text-mena-navy dark:text-white">بحث في BreakingMena</h3>
+                <button id="closeSearchBtn" type="button" class="text-xs font-bold text-mena-red">إغلاق</button>
+            </div>
+            <input id="searchInput" type="text" placeholder="ابحث في أبرز الأخبار، إنفوغراف، قضايا، اقتصاد..."
+                class="w-full px-4 py-2.5 rounded-xl bg-mena-bg dark:bg-mena-night border border-mena-line dark:border-mena-nightLine text-sm focus:outline-none focus:border-mena-navy">
+            <div id="searchList" class="mt-3 max-h-60 overflow-y-auto divide-y divide-mena-line dark:divide-mena-nightLine text-sm"></div>
+        </div>
+    </div>
+
+    <script>
+        const breakingItems = [
+            { id: 'lead-1', text: 'إعادة تموضع سلاسل الإمداد والموانئ في الشرق الأوسط وشمال أفريقيا أمام متغيرات 2027' },
+            { id: 'econ-1', text: 'تدفقات الاستثمار المؤسسي تدعم قطاعات اللوجستيات والتقنية المالية في المنطقة' },
+            { id: 'issue-2', text: 'تحلية المياه والزراعة الذكية: سباق التكيف مع شح الموارد في حوض المتوسط والخليج' },
+            { id: 'econ-3', text: 'تباطؤ التضخم الغذائي في عدد من الأسواق العربية يفتح المجال لتحسين القدرة الشرائية' }
+        ];
+
+        const briefingItems = [
+            { id: 'brief-1', cat: 'إقليمي', time: '13:40', title: 'اجتماعات تنسيقية لبحث الربط الكهربائي العابر للحدود في المنطقة' },
+            { id: 'brief-2', cat: 'دبلوماسية', time: '13:12', title: 'بعثات إقليمية تتابع ملفات المعابر وتسهيل الإمدادات الإنسانية' },
+            { id: 'brief-3', cat: 'اقتصاد', time: '12:48', title: 'مؤشرات الطيران والشحن تسجل تعافياً ملحوظاً في الربع الأخير' },
+            { id: 'brief-4', cat: 'إقليمي', time: '12:15', title: 'إطلاق منصة بيانات مفتوحة لمتابعة جودة الهواء في العواصم' }
+        ];
+
+        const storiesDb = {
+            'lead-1': { tag: 'أبرز الأخبار', title: 'إعادة تموضع سلاسل الإمداد والموانئ في الشرق الأوسط وشمال أفريقيا أمام متغيرات 2027', points: ['توسع الموانئ المحورية لتقليل زمن المناورة.', 'تكامل أكبر بين النقل البحري والسكك الحديدية.'], paragraphs: ['تشهد الممرات البحرية في المنطقة استثمارات متسارعة لرفع الطاقة الاستيعابية وتنويع نقاط العبور.', 'ويرى محللون أن كفاءة الخدمات اللوجستية أصبحت عاملاً حاسماً في جذب الصناعات الخفيفة وسلاسل التوريد الإقليمية.'] },
+            'brief-1': { tag: 'إقليمي', title: 'اجتماعات تنسيقية لبحث الربط الكهربائي العابر للحدود في المنطقة', points: ['مناقشة آليات تبادل الأحمال في أوقات الذروة.', 'تعزيز أمن الشبكات الوطنية.'], paragraphs: ['تبحث الجهات المعنية تطوير الربط الكهربائي بين دول الجوار لرفع كفاءة الاستهلاك وتقليص الفاقد الفني.'] },
+            'brief-2': { tag: 'دبلوماسية', title: 'بعثات إقليمية تتابع ملفات المعابر وتسهيل الإمدادات الإنسانية', points: ['تنسيق لوجستي لتسريع التخليص.', 'متابعة دورية مع المنظمات الدولية.'], paragraphs: ['تتركز الجهود الدبلوماسية على ضمان استمرارية الممرات وتخفيف الأعباء عن المجتمعات المتضررة.'] },
+            'brief-3': { tag: 'اقتصاد', title: 'مؤشرات الطيران والشحن تسجل تعافياً ملحوظاً في الربع الأخير', points: ['زيادة في عدد الرحلات الإقليمية.', 'تحسن في نسب إشغال الشحن الجوي.'], paragraphs: ['أظهرت البيانات التشغيلية ارتفاعاً تدريجياً في حركة المسافرين والشحن التجاري بين العواصم.'] },
+            'brief-4': { tag: 'إقليمي', title: 'إطلاق منصة بيانات مفتوحة لمتابعة جودة الهواء في العواصم', points: ['قراءات يومية في المحطات الحضرية.', 'دعم السياسات الصحية والبلدية.'], paragraphs: ['تتيح المنصة للباحثين والسكان الاطلاع على مؤشرات البيئة الحضرية بشفافية.'] },
+            'info-1': { tag: 'إنفوغراف', title: 'حصة الطاقة الشمسية والرياح في توليد الكهرباء إقليمياً', points: ['الخليج يتصدر بـ 38% من القدرات المضافة.', 'تراجع تكلفة التخزين يدعم التوسع.'], paragraphs: ['تعكس الأرقام تحولاً هيكلياً في مزيج الطاقة لدى عدة دول في الشرق الأوسط وشمال أفريقيا.'] },
+            'info-2': { tag: 'إنفوغراف', title: 'نسبة المدفوعات الرقمية في التجارة الحضرية', points: ['75% من المعاملات اليومية في المدن الكبرى.', 'نمو سنوي يتجاوز 11 نقطة مئوية.'], paragraphs: ['أسهمت البنية المصرفية الفورية في تسريع التحول الرقمي للتجار والمستهلكين.'] },
+            'info-3': { tag: 'إنفوغراف', title: 'توزيع الاستثمارات في البنية التحتية والمدن الذكية', points: ['النقل والسكك يستحوذان على 46%.', 'المياه والطاقة تمثلان 32%.'], paragraphs: ['تظهر البيانات أولوية الربط الحضري وتأمين الموارد في خطط الإنفاق العام.'] },
+            'issue-1': { tag: 'قضايا Mena', title: 'مسارات الوساطة الإقليمية الجديدة: فرص التهدئة وتحديات التنفيذ الميداني', points: ['تعدد الوسطاء يعزز فرص الحوار.', 'الالتزام بالاتفاقات يبقى الاختبار الأهم.'], paragraphs: ['تتحرك القنوات الدبلوماسية لاحتواء التوترات وبناء تفاهمات قابلة للاستدامة.'] },
+            'issue-2': { tag: 'قضايا Mena', title: 'تحلية المياه والزراعة الذكية: سباق التكيف مع شح الموارد في حوض المتوسط والخليج', points: ['اعتماد تقنيات تحلية أقل استهلاكاً للطاقة.', 'إعادة استخدام المياه المعالجة في الزراعة.'], paragraphs: ['يعد الأمن المائي من أبرز الملفات الضاغطة على التخطيط العمراني والزراعي في المنطقة.'] },
+            'issue-3': { tag: 'قضايا Mena', title: 'تحديثات التأشيرات والربط الجوي بين العواصم العربية وتأثيرها على السياحة والعمل', points: ['تسهيلات متبادلة للزوار والمهنيين.', 'توسع شبكة الخطوط منخفضة الكلفة.'], paragraphs: ['تسهم السياسات المرنة في تنشيط السياحة البينية والتبادل المهني.'] },
+            'people-1': { tag: 'ناس Mena', title: 'مهندسون عرب يطوّرون أنظمة ري ذكية للمزارع الصغيرة بتكلفة منخفضة', points: ['حساسات محلية تعتمد على الطاقة الشمسية.', 'توفير يصل إلى 35% من مياه الري.'], paragraphs: ['تجمع المبادرة بين الهندسة التطبيقية والاحتياج الفعلي للمزارعين في المناطق الريفية.'] },
+            'people-2': { tag: 'ناس Mena', title: 'مشروع رقمي لحفظ الصحافة والصور التاريخية في مدن المشرق والمغرب', points: ['فهرسة آلاف الأعداد الصحفية القديمة.', 'إتاحة مجانية للباحثين والطلاب.'], paragraphs: ['يحمي الأرشيف الرقمي الذاكرة البصرية والصحفية للمنطقة من الاندثار.'] },
+            'people-3': { tag: 'ناس Mena', title: 'أندية الجري الصباحية في العواصم العربية: مساحة جديدة للصحة والتواصل', points: ['مشاركات أسبوعية مفتوحة لمختلف الأعمار.', 'تعزيز ثقافة الرياضة المجتمعية.'], paragraphs: ['أصبحت الفعاليات الصباحية جزءاً من المشهد الحضري المعاصر في عدة مدن.'] },
+            'econ-1': { tag: 'اقتصاد Mena', title: 'تدفقات الاستثمار المؤسسي تدعم قطاعات اللوجستيات والتقنية المالية في المنطقة', points: ['تركيز على الشركات ذات الإيرادات الواضحة.', 'توسع إقليمي للمنصات المالية.'], paragraphs: ['يواصل رأس المال الجريء والمؤسسي البحث عن نماذج أعمال قابلة للتوسع عبر الحدود.'] },
+            'econ-2': { tag: 'اقتصاد Mena', title: 'مشاريع البتروكيماويات والهيدروجين تبحث عن شراكات تصدير جديدة نحو آسيا وأوروبا', points: ['تنويع الأسواق التصديرية.', 'الالتزام بالمعايير البيئية الدولية.'], paragraphs: ['تعمل الشركات الوطنية على مواءمة إنتاجها مع متطلبات الأسواق العالمية الجديدة.'] },
+            'econ-3': { tag: 'اقتصاد Mena', title: 'تباطؤ التضخم الغذائي في عدد من الأسواق العربية يفتح المجال لتحسين القدرة الشرائية', points: ['تحسن في سلاسل الإمداد الموسمية.', 'استقرار نسبي في أسعار السلع الأساسية.'], paragraphs: ['تراقب الأسر والأسواق مدى استدامة هذا التراجع خلال الأشهر القادمة.'] }
+        };
+
+        const tickerTrack = document.getElementById('tickerTrack');
+        const tickerMarkup = breakingItems.map(item =>
+            `<button type="button" onclick="openItem('${item.id}')" class="hover:text-amber-300 transition-colors inline-flex items-center gap-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-mena-redBright"></span>
+                <span>${item.text}</span>
+            </button>`
+        ).join('');
+        tickerTrack.innerHTML = tickerMarkup + tickerMarkup;
+
+        let tickerPaused = false;
+        let tickerIndex = 0;
+        const tickerToggleBtn = document.getElementById('tickerToggleBtn');
+        tickerToggleBtn.addEventListener('click', () => {
+            tickerPaused = !tickerPaused;
+            tickerTrack.classList.toggle('paused', tickerPaused);
+            tickerToggleBtn.textContent = tickerPaused ? 'تشغيل' : 'إيقاف';
+        });
+        document.getElementById('tickerNextBtn').addEventListener('click', () => {
+            tickerIndex = (tickerIndex + 1) % breakingItems.length;
+            openItem(breakingItems[tickerIndex].id);
+        });
+
+        function updateMenaClock() {
+            const now = new Date();
+            const fmt = (tz) => now.toLocaleTimeString('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit' });
+            document.getElementById('menaClock').textContent = `القدس ${fmt('Asia/Jerusalem')} • القاهرة ${fmt('Africa/Cairo')} • دبي ${fmt('Asia/Dubai')}`;
+        }
+        updateMenaClock();
+        setInterval(updateMenaClock, 30000);
+
+        function renderBriefing(cat = 'all') {
+            const list = cat === 'all' ? briefingItems : briefingItems.filter(i => i.cat === cat);
+            document.getElementById('briefingList').innerHTML = list.map(item => `
+                <button type="button" onclick="openItem('${item.id}')" class="w-full text-right py-3.5 group flex items-start gap-3">
+                    <span class="font-mono text-xs font-bold text-mena-red shrink-0 mt-0.5">${item.time}</span>
+                    <div>
+                        <span class="text-[10px] font-bold text-mena-navy dark:text-amber-300">${item.cat}</span>
+                        <div class="text-sm font-bold text-mena-ink dark:text-slate-100 group-hover:text-mena-red transition-colors leading-snug">${item.title}</div>
+                    </div>
+                </button>
+            `).join('');
+        }
+        renderBriefing('all');
+
+        document.querySelectorAll('.top-pill').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const cat = btn.dataset.cat;
+                document.querySelectorAll('.top-pill').forEach(b => {
+                    b.className = 'top-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-white dark:bg-mena-nightCard border border-mena-line dark:border-mena-nightLine';
+                });
+                btn.className = 'top-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-mena-navy text-white';
+                renderBriefing(cat);
+            });
+        });
+
+        const themeBtn = document.getElementById('themeBtn');
+        themeBtn.addEventListener('click', () => {
+            const isDark = document.documentElement.classList.toggle('dark');
+            document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+            document.getElementById('themeText').textContent = isDark ? 'نهاري' : 'ليلي';
+        });
+
+        const readerOverlay = document.getElementById('readerOverlay');
+        const readerBody = document.getElementById('readerBody');
+        const readerText = document.getElementById('readerText');
+        let currentItemId = null;
+        let fontPx = 16;
+
+        window.openItem = function(id) {
+            const data = storiesDb[id];
+            if (!data) return;
+            currentItemId = id;
+            document.getElementById('readerTag').textContent = data.tag;
+            document.getElementById('readerTitle').textContent = data.title;
+            document.getElementById('readerMeta').textContent = 'BreakingMena NEWS • الخميس 24 ديسمبر 2026';
+            document.getElementById('readerPoints').innerHTML = data.points.map(p => `<li>${p}</li>`).join('');
+            readerText.innerHTML = data.paragraphs.map(p => `<p>${p}</p>`).join('');
+            document.getElementById('readerFeedback').textContent = '';
+            readerBody.scrollTop = 0;
+            document.getElementById('readerProgress').style.width = '0%';
+            readerOverlay.classList.add('open');
+            document.body.style.overflow = 'hidden';
+        };
+
+        function closeReader() {
+            readerOverlay.classList.remove('open');
+            document.body.style.overflow = '';
+        }
+        document.getElementById('closeReaderBtn').addEventListener('click', closeReader);
+        readerOverlay.addEventListener('click', e => { if (e.target === readerOverlay) closeReader(); });
+        readerBody.addEventListener('scroll', () => {
+            const max = readerBody.scrollHeight - readerBody.clientHeight;
+            document.getElementById('readerProgress').style.width = max > 0 ? `${(readerBody.scrollTop / max) * 100}%` : '0%';
+        });
+        document.getElementById('fontSizeBtn').addEventListener('click', () => {
+            fontPx = fontPx >= 22 ? 16 : fontPx + 2;
+            readerText.style.fontSize = `${fontPx}px`;
+        });
+        document.getElementById('copyLinkBtn').addEventListener('click', () => {
+            const shareUrl = `${window.location.origin}${window.location.pathname}#article-${currentItemId}`;
+            const temp = document.createElement('input');
+            temp.value = shareUrl;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            document.getElementById('readerFeedback').textContent = 'تم نسخ رابط التقرير للمشاركة.';
+        });
+
+        const searchOverlay = document.getElementById('searchOverlay');
+        const searchInput = document.getElementById('searchInput');
+        const searchList = document.getElementById('searchList');
+        document.getElementById('openSearchBtn').addEventListener('click', () => {
+            searchOverlay.classList.add('open');
+            searchInput.focus();
+        });
+        document.getElementById('closeSearchBtn').addEventListener('click', () => searchOverlay.classList.remove('open'));
+        searchOverlay.addEventListener('click', e => { if (e.target === searchOverlay) searchOverlay.classList.remove('open'); });
+        searchInput.addEventListener('input', () => {
+            const q = searchInput.value.trim().toLowerCase();
+            if (!q) { searchList.innerHTML = ''; return; }
+            const matches = Object.entries(storiesDb).filter(([, v]) => v.title.toLowerCase().includes(q) || v.tag.toLowerCase().includes(q));
+            searchList.innerHTML = matches.length
+                ? matches.map(([id, v]) => `<button type="button" onclick="searchOverlay.classList.remove('open'); openItem('${id}')" class="w-full text-right py-2.5 hover:text-mena-red"><div class="text-[10px] font-bold text-mena-navy dark:text-amber-300">${v.tag}</div><div class="font-bold">${v.title}</div></button>`).join('')
+                : '<p class="py-4 text-xs text-slate-400 text-center">لا توجد نتائج مطابقة.</p>';
+        });
+    </script>
+</body>
+</html>
